@@ -5,6 +5,7 @@
 # License: MIT License
 
 from urllib import error
+from urllib.parse import urlparse, parse_qs
 import os
 import math
 from pathlib import Path
@@ -522,15 +523,57 @@ class MainWindow(QMainWindow):
         Adds a single video entry to the list view by creating a VideoItem,
         setting its properties, and appending it to the root item.
         """
-        download_path = self._get_video_filepath(title)
+        download_path = self._get_video_filepath(title, link)
         video_item = VideoItem(title, link, download_path)
         self.root_item.appendRow(video_item.get_qt_item())
         self.dl_path_correspondences[title] = download_path
 
-    def _get_video_filepath(self, title):
+    @staticmethod
+    def _extract_video_id(url):
+        """Extracts the video ID from a YouTube URL.
+
+        Args:
+            url (str): The YouTube video URL.
+
+        Returns:
+            str: The video ID, or None if it couldn't be extracted.
+        """
+        try:
+            parsed_url = urlparse(url)
+
+            # Handle standard youtube.com URLs
+            if 'youtube.com' in parsed_url.netloc:
+                query_params = parse_qs(parsed_url.query)
+                return query_params.get('v', [None])[0]
+
+            # Handle youtu.be short URLs
+            elif 'youtu.be' in parsed_url.netloc:
+                return parsed_url.path.lstrip('/')
+
+        except Exception:
+            pass
+
+        return None
+
+    def _get_video_filepath(self, title, link):
         """Generates the file path for a given video title based on user
-        settings."""
-        filename = DownloadThread.sanitize_filename(title)
+        settings, with video ID prefix.
+
+        Args:
+            title (str): The video title.
+            link (str): The video URL.
+
+        Returns:
+            str: The full file path including video ID prefix.
+        """
+        sanitized_title = DownloadThread.sanitize_filename(title)
+        video_id = self._extract_video_id(link)
+
+        if video_id:
+            filename = f"[{video_id}]_{sanitized_title}"
+        else:
+            filename = sanitized_title
+
         download_dir = self.user_settings.get('download_directory', './')
         return os.path.join(download_dir, filename)
 

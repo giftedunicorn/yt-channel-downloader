@@ -65,7 +65,7 @@ class DownloadThread(QThread):
             write_thumbnail = self.user_settings.get('download_thumbnail')
 
             ydl_opts = {
-                'outtmpl': os.path.join(download_directory, f'{sanitized_title}.%(ext)s'),
+                'outtmpl': os.path.join(download_directory, f'[%(id)s]_{sanitized_title}.%(ext)s'),
                 'progress_hooks': [self.dl_hook],
                 'writethumbnail': write_thumbnail,
             }
